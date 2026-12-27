@@ -52,6 +52,78 @@
       --hero-bg: linear-gradient(135deg, #2E1D13 0%, #4A2E1C 58%, #633D22 100%);
     }
   }
+  /* Theme: Stage Dark */
+  html[data-theme="stage"] {
+    --ground: #0D0F13;
+    --card: #161A22;
+    --fill: rgba(255, 255, 255, .07);
+    --text: #F4F5F7;
+    --quiet: #9DA4B2;
+    --faint: #687080;
+    --key: #E6AB44;
+    --key-soft: rgba(230, 171, 68, .16);
+    --on-key: #14110B;
+    --accent: #F0BC5E;
+    --danger: #FF7B70;
+    --line: rgba(255, 255, 255, .09);
+    --shadow: 0 10px 28px rgba(0, 0, 0, .48);
+    --shadow-lg: 0 16px 42px rgba(0, 0, 0, .66);
+    --hero-bg: linear-gradient(135deg, #1B1F28 0%, #272B36 55%, #3B321C 100%);
+  }
+  html[data-theme="stage"] h1 {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    letter-spacing: -.03em;
+  }
+  /* Theme: Modern Studio */
+  html[data-theme="studio"] {
+    --ground: #F4F5F9;
+    --card: #FFFFFF;
+    --fill: #EAEDF4;
+    --text: #141823;
+    --quiet: #5C6577;
+    --faint: #8F98A9;
+    --key: #4F46E5;
+    --key-soft: rgba(79, 70, 229, .10);
+    --on-key: #FFFFFF;
+    --accent: #4F46E5;
+    --danger: #E11D48;
+    --line: rgba(20, 24, 35, .08);
+    --shadow: 0 10px 28px rgba(79, 70, 229, .10);
+    --shadow-lg: 0 14px 36px rgba(20, 24, 35, .16);
+    --hero-bg: linear-gradient(135deg, #312E81 0%, #4F46E5 60%, #7C3AED 100%);
+  }
+  html[data-theme="studio"] h1 {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    letter-spacing: -.03em;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="studio"] {
+      --ground: #0E1016;
+      --card: #171B26;
+      --fill: rgba(255, 255, 255, .08);
+      --text: #F2F4F8;
+      --quiet: #A5AEBF;
+      --faint: #70798C;
+      --key: #818CF8;
+      --key-soft: rgba(129, 140, 248, .18);
+      --on-key: #0F1117;
+      --accent: #A5B4FC;
+      --line: rgba(255, 255, 255, .09);
+      --hero-bg: linear-gradient(135deg, #1E1B4B 0%, #3730A3 62%, #5B21B6 100%);
+    }
+  }
+  /* Theme picker cards */
+  .theme-grid { display: flex; flex-direction: column; gap: 10px; }
+  .theme-opt {
+    display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 16px;
+    background: var(--fill); border: 2px solid transparent; text-align: left; width: 100%;
+  }
+  .theme-opt.on { border-color: var(--key); background: var(--key-soft); }
+  .t-swatch { width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; border: 1px solid rgba(0,0,0,.08); }
+  .t-info { flex: 1; min-width: 0; }
+  .t-name { font-size: 15px; font-weight: 800; }
+  .t-desc { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+  .t-chk { font-size: 16px; font-weight: 800; color: var(--key); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: var(--ground); color: var(--text);
@@ -258,6 +330,7 @@
     display: none; align-items: flex-end; justify-content: center;
   }
   #editOverlay, #settingsOverlay, #setEditOverlay { z-index: 75; }
+  #themeOverlay { z-index: 82; }
   #cropOverlay { z-index: 88; }
   #delOverlay { z-index: 95; }
   .overlay.open { display: flex; }
@@ -497,9 +570,10 @@
   <header>
     <div class="brand">
       <h1>나만의 악보함</h1>
-      <span class="ver-pill">v5</span>
+      <span class="ver-pill">v1.0</span>
     </div>
     <div class="head-btns">
+      <button class="icon-btn" id="themeBtn" title="테마·레이아웃 선택">🎨</button>
       <button class="icon-btn" id="refreshAppBtn" title="새로고침">↻</button>
       <button class="icon-btn" id="settingsBtn">백업</button>
     </div>
@@ -755,11 +829,40 @@
   </div>
 </div>
 
+<!-- Theme Picker Modal -->
+<div class="overlay" id="themeOverlay" role="dialog" aria-modal="true">
+  <div class="sheet" style="max-width:440px;">
+    <div class="sheet-head">
+      <h2>레이아웃 · 테마 선택</h2>
+      <button class="icon-btn" id="themeCloseBtn">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="theme-grid" id="themeGrid">
+        <button class="theme-opt" data-theme="wood">
+          <div class="t-swatch" style="background:linear-gradient(135deg,#F5EFE6 0%,#6E4123 100%)"></div>
+          <div class="t-info"><div class="t-name">🎻 어쿠스틱 우드</div><div class="t-desc">따뜻한 악보지·우드톤 · 명조 타이틀</div></div>
+          <span class="t-chk"></span>
+        </button>
+        <button class="theme-opt" data-theme="stage">
+          <div class="t-swatch" style="background:linear-gradient(135deg,#0D0F13 0%,#E6AB44 100%)"></div>
+          <div class="t-info"><div class="t-name">🌙 스테이지 다크</div><div class="t-desc">깊은 차콜·골드 · 공연·야간 눈 편함</div></div>
+          <span class="t-chk"></span>
+        </button>
+        <button class="theme-opt" data-theme="studio">
+          <div class="t-swatch" style="background:linear-gradient(135deg,#F4F5F9 0%,#4F46E5 100%)"></div>
+          <div class="t-info"><div class="t-name">✨ 모던 스튜디오</div><div class="t-desc">깔끔한 화이트·인디고 · 산뜻한 앱 감성</div></div>
+          <span class="t-chk"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Settings / Backup Sheet -->
 <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true">
   <div class="sheet">
     <div class="sheet-head">
-      <h2>백업 · 관리 <span class="ver-pill">v5</span></h2>
+      <h2>백업 · 관리 <span class="ver-pill">v1.0</span></h2>
       <button class="icon-btn" id="settingsCloseBtn">닫기</button>
     </div>
     <div class="sheet-body">
@@ -782,7 +885,7 @@
       </div>
       <div class="backup-box">
         <h3>앱 업데이트 확인</h3>
-        <p>현재 버전은 <b>v5 (어쿠스틱 우드)</b>입니다. 새 버전이 안 보이면 아래 버튼을 눌러 캐시를 새로 고치세요. (악보는 유지됩니다)</p>
+        <p>현재 버전은 <b>나만의 악보함 v1.0</b>입니다. 새 버전이 안 보이면 아래 버튼을 눌러 캐시를 새로 고치세요. (악보는 유지됩니다)</p>
         <button class="btn-flat sub-btn" style="width:100%" id="forceUpdateBtn">↻ 최신 버전 새로고침</button>
       </div>
       <div class="backup-box">
@@ -829,6 +932,21 @@
   const LS_SET_KEY = 'sheet_music_sets_v1';
   const LS_LAST_KEY = 'sheet_music_last_id';
   const LS_VIEW_KEY = 'sheet_music_view_mode';
+  const LS_THEME_KEY = 'smv_theme';
+
+  function applyTheme(theme) {
+    const t = (theme === 'stage' || theme === 'studio') ? theme : 'wood';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem(LS_THEME_KEY, t); } catch {}
+    const grid = $('themeGrid');
+    if (grid) {
+      grid.querySelectorAll('.theme-opt').forEach(btn => {
+        const on = btn.dataset.theme === t;
+        btn.classList.toggle('on', on);
+        btn.querySelector('.t-chk').textContent = on ? '✓' : '';
+      });
+    }
+  }
 
   let db = null;
   let storageMode = 'idb'; // 'idb' | 'ls' | 'mem'
@@ -1795,6 +1913,15 @@
   };
   $('refreshAppBtn').onclick = forceUpdateApp;
   $('forceUpdateBtn').onclick = forceUpdateApp;
+  $('themeBtn').onclick = () => $('themeOverlay').classList.add('open');
+  $('themeCloseBtn').onclick = () => $('themeOverlay').classList.remove('open');
+  $('themeGrid').querySelectorAll('.theme-opt').forEach(btn => {
+    btn.onclick = () => {
+      applyTheme(btn.dataset.theme);
+      $('themeOverlay').classList.remove('open');
+      showToast(btn.querySelector('.t-name').textContent + ' 적용!');
+    };
+  });
 
   $('quickCamBtn').onclick = () => { openEditModal(null); $('camInput').value = ''; $('camInput').click(); };
   $('quickAlbumBtn').onclick = () => { openEditModal(null); $('albumInput').value = ''; $('albumInput').click(); };
@@ -2058,7 +2185,7 @@
     renderList(); renderSetlists(); showToast('모두 지웠어요');
   };
 
-  ['editOverlay','settingsOverlay','delOverlay','cropOverlay','setEditOverlay'].forEach(id => {
+  ['editOverlay','settingsOverlay','delOverlay','cropOverlay','setEditOverlay','themeOverlay'].forEach(id => {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).classList.remove('open'); });
   });
 
@@ -2068,8 +2195,8 @@
       if (swRefreshing) return;
       swRefreshing = true;
       try {
-        if (!sessionStorage.getItem('smv_reloaded_v5')) {
-          sessionStorage.setItem('smv_reloaded_v5', '1');
+        if (!sessionStorage.getItem('smv_reloaded_v1_0')) {
+          sessionStorage.setItem('smv_reloaded_v1_0', '1');
           location.reload();
         }
       } catch {
@@ -2085,6 +2212,7 @@
   }
 
   (async () => {
+    try { applyTheme(localStorage.getItem(LS_THEME_KEY) || 'wood'); } catch { applyTheme('wood'); }
     try { const vm = localStorage.getItem(LS_VIEW_KEY); if (vm === 'list' || vm === 'grid') viewMode = vm; } catch {}
     try {
       db = await openDB(); storageMode = 'idb';
