@@ -10,6 +10,10 @@
 <meta name="theme-color" content="#15110E" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>나만의 악보함</title>
 <style>
   :root {
@@ -71,8 +75,8 @@
     --hero-bg: linear-gradient(135deg, #1B1F28 0%, #272B36 55%, #3B321C 100%);
   }
   html[data-theme="stage"] h1 {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
-    letter-spacing: -.03em;
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-weight: 800; letter-spacing: -.04em;
   }
   /* Theme: Modern Studio */
   html[data-theme="studio"] {
@@ -93,8 +97,8 @@
     --hero-bg: linear-gradient(135deg, #312E81 0%, #4F46E5 60%, #7C3AED 100%);
   }
   html[data-theme="studio"] h1 {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
-    letter-spacing: -.03em;
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-weight: 800; letter-spacing: -.04em;
   }
   @media (prefers-color-scheme: dark) {
     html[data-theme="studio"] {
@@ -127,7 +131,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: var(--ground); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   body {
     min-height: 100dvh;
@@ -143,8 +148,8 @@
   header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   h1 {
-    margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15;
-    font-family: Georgia, "Apple Myungjo", "Nanum Myeongjo", "Batang", serif;
+    margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15;
+    font-family: "Gowun Batang", Georgia, serif;
   }
   .ver-pill {
     font-size: 11px; font-weight: 700; color: var(--accent); background: var(--key-soft);
@@ -2195,8 +2200,8 @@
       if (swRefreshing) return;
       swRefreshing = true;
       try {
-        if (!sessionStorage.getItem('smv_reloaded_v1_0')) {
-          sessionStorage.setItem('smv_reloaded_v1_0', '1');
+        if (!sessionStorage.getItem('smv_reloaded_v1_0_f1')) {
+          sessionStorage.setItem('smv_reloaded_v1_0_f1', '1');
           location.reload();
         }
       } catch {
