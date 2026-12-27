@@ -1,0 +1,22 @@
+{
+  "name": "나만의 악보함",
+  "short_name": "악보함",
+  "description": "종이 악보를 찍어 제목을 달고 PDF로 한곳에 모아 두는 개인 악보함",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111214",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
