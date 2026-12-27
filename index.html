@@ -242,14 +242,14 @@
   }
   .fab-bar > * { pointer-events: auto; }
   .btn-main {
-    height: 50px; padding: 0 22px; border-radius: 999px; background: var(--key); color: var(--on-key);
-    font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;
-    box-shadow: var(--shadow-lg);
+    height: 48px; padding: 0 18px; border-radius: 999px; background: var(--key); color: var(--on-key);
+    font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: var(--shadow-lg); white-space: nowrap;
   }
   .btn-sec {
-    height: 50px; padding: 0 18px; border-radius: 999px; background: var(--card); color: var(--text);
-    font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
-    box-shadow: var(--shadow); border: 1px solid var(--line);
+    height: 48px; padding: 0 14px; border-radius: 999px; background: var(--card); color: var(--text);
+    font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: var(--shadow); border: 1px solid var(--line); white-space: nowrap;
   }
 
   /* Modals */
@@ -415,9 +415,21 @@
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     background: rgba(17, 14, 11, .96); display: flex; gap: 8px; z-index: 4;
   }
-  .v-foot button { flex: 1; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; background: rgba(255, 250, 242, .14); color: #FFFAF2; }
+  .v-foot button { flex: 1; height: 44px; border-radius: 12px; font-size: 13px; font-weight: 700; background: rgba(255, 250, 242, .14); color: #FFFAF2; white-space: nowrap; }
   .v-foot .pdf { background: #FFFAF2; color: #221A14; }
-  .v-foot .del { color: #FF8A80; flex: 0 0 auto; padding: 0 14px; }
+  .v-foot .del { color: #FF8A80; flex: 0 0 auto; padding: 0 12px; }
+  .v-fs-exit {
+    display: none; position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 66;
+    height: 36px; padding: 0 13px; border-radius: 999px;
+    background: rgba(17, 14, 11, .72); color: #FFFAF2; font-size: 12.5px; font-weight: 700;
+    backdrop-filter: blur(8px); border: 1px solid rgba(255, 250, 242, .22);
+  }
+  .viewer.fs .v-head,
+  .viewer.fs .v-foot,
+  .viewer.fs .v-setbar,
+  .viewer.fs .v-metro { display: none !important; }
+  .viewer.fs .v-img-wrap { padding: 0; }
+  .viewer.fs .v-fs-exit { display: inline-flex; align-items: center; gap: 4px; }
 
   /* Annotation Editor */
   .annot {
@@ -485,7 +497,7 @@
   <header>
     <div class="brand">
       <h1>나만의 악보함</h1>
-      <span class="ver-pill">v4</span>
+      <span class="ver-pill">v5</span>
     </div>
     <div class="head-btns">
       <button class="icon-btn" id="refreshAppBtn" title="새로고침">↻</button>
@@ -538,8 +550,9 @@
 </div>
 
 <div class="fab-bar" id="fabScores">
+  <button class="btn-sec" id="quickPdfBtn">📄 PDF</button>
   <button class="btn-sec" id="quickAlbumBtn">🖼️ 사진첩</button>
-  <button class="btn-main" id="quickCamBtn">📷 악보 찍기</button>
+  <button class="btn-main" id="quickCamBtn">📷 촬영</button>
 </div>
 <div class="fab-bar" id="fabSets" style="display:none">
   <button class="btn-main" id="newSetBtn">＋ 새 세트리스트 만들기</button>
@@ -548,6 +561,7 @@
 <!-- Hidden inputs -->
 <input class="hidden-input" type="file" id="camInput" accept="image/*" capture="environment">
 <input class="hidden-input" type="file" id="albumInput" accept="image/*" multiple>
+<input class="hidden-input" type="file" id="pdfImportInput" accept="application/pdf,.pdf" multiple>
 <input class="hidden-input" type="file" id="importInput" accept="application/json,.json">
 
 <!-- Add / Edit Score Sheet -->
@@ -565,13 +579,11 @@
       <div class="field">
         <label for="tagInput">분류</label>
         <select id="tagInput">
-          <option value="기타">기타</option>
           <option value="가요">가요</option>
           <option value="팝송">팝송</option>
           <option value="클래식">클래식</option>
           <option value="코드표">코드표</option>
           <option value="연주곡">연주곡</option>
-          <option value="기타분류">기타분류</option>
         </select>
       </div>
       <div class="field">
@@ -704,9 +716,11 @@
 
   <div class="v-foot">
     <button class="del" id="vDelBtn">삭제</button>
-    <button id="vAnnotBtn">✏️ 필기·메모</button>
+    <button id="vAnnotBtn">✏️ 필기</button>
+    <button id="vFullBtn">⛶ 전체화면</button>
     <button class="pdf" id="vPdfBtn">📄 PDF</button>
   </div>
+  <button class="v-fs-exit" id="vFsExit">✕ 전체화면 해제</button>
 </div>
 
 <!-- Annotation Editor -->
@@ -745,13 +759,18 @@
 <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true">
   <div class="sheet">
     <div class="sheet-head">
-      <h2>백업 · 관리 <span class="ver-pill">v4</span></h2>
+      <h2>백업 · 관리 <span class="ver-pill">v5</span></h2>
       <button class="icon-btn" id="settingsCloseBtn">닫기</button>
     </div>
     <div class="sheet-body">
       <div class="backup-box">
         <h3>데이터 저장 위치</h3>
         <p id="storageInfo">모든 악보와 세트리스트는 이 기기 안에만 저장됩니다.</p>
+      </div>
+      <div class="backup-box">
+        <h3>기존 PDF 한꺼번에 가져오기</h3>
+        <p>파일 앱에 있는 PDF 여러 개를 한 번에 선택하면, 파일 이름이 곡 제목이 되고 각 페이지가 악보로 자동 저장됩니다. (기기 안에서만 처리)</p>
+        <button class="btn-flat sub-btn" style="width:100%" id="settingsPdfBtn">📄 PDF 파일 여러 개 선택</button>
       </div>
       <div class="backup-box">
         <h3>전체 백업 내보내기 / 복원</h3>
@@ -763,7 +782,7 @@
       </div>
       <div class="backup-box">
         <h3>앱 업데이트 확인</h3>
-        <p>현재 버전은 <b>v4 (어쿠스틱 우드)</b>입니다. 새 버전이 안 보이면 아래 버튼을 눌러 캐시를 새로 고치세요. (악보는 유지됩니다)</p>
+        <p>현재 버전은 <b>v5 (어쿠스틱 우드)</b>입니다. 새 버전이 안 보이면 아래 버튼을 눌러 캐시를 새로 고치세요. (악보는 유지됩니다)</p>
         <button class="btn-flat sub-btn" style="width:100%" id="forceUpdateBtn">↻ 최신 버전 새로고침</button>
       </div>
       <div class="backup-box">
@@ -804,7 +823,8 @@
   const DB_VER = 2;
   const STORE = 'scores';
   const SET_STORE = 'setlists';
-  const TAGS = ['전체', '기타', '가요', '팝송', '클래식', '코드표', '연주곡', '기타분류'];
+  const TAGS = ['전체', '가요', '팝송', '클래식', '코드표', '연주곡'];
+  const displayTag = (t) => (!t || t === '기타' || t === '기타분류') ? '미분류' : t;
   const LS_KEY = 'sheet_music_vault_v1';
   const LS_SET_KEY = 'sheet_music_sets_v1';
   const LS_LAST_KEY = 'sheet_music_last_id';
@@ -1119,8 +1139,8 @@
     const q = $('searchInput').value.trim().toLowerCase();
     const sort = $('sortSelect').value;
     let items = allScores.filter(s => {
-      if (activeTag !== '전체' && (s.tag || '기타') !== activeTag) return false;
-      if (q && !`${s.title || ''} ${s.memo || ''} ${s.tag || ''}`.toLowerCase().includes(q)) return false;
+      if (activeTag !== '전체' && displayTag(s.tag) !== activeTag) return false;
+      if (q && !`${s.title || ''} ${s.memo || ''} ${displayTag(s.tag)}`.toLowerCase().includes(q)) return false;
       return true;
     });
     if (sort === 'title') items.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'));
@@ -1162,7 +1182,7 @@
           </div>
           <span class="r-arrow">›</span>`;
         row.querySelector('.r-title').textContent = s.title || '제목 없음';
-        row.querySelector('.tag-pill').textContent = s.tag || '기타';
+        row.querySelector('.tag-pill').textContent = displayTag(s.tag);
         row.onclick = () => { activeSet = null; openViewer(s.id); };
         list.appendChild(row);
       });
@@ -1181,7 +1201,7 @@
         <div class="thumb">${firstImg ? `<img src="${firstImg}" alt="">` : '<span style="font-size:28px">🎵</span>'}<span class="pg-badge">${pCount}쪽</span></div>
         <div class="meta"><div class="title"></div><div class="info"><span class="tag-pill"></span><span>${fmtDate(s.updatedAt || s.createdAt)}</span></div></div>`;
       card.querySelector('.title').textContent = s.title || '제목 없음';
-      card.querySelector('.tag-pill').textContent = s.tag || '기타';
+      card.querySelector('.tag-pill').textContent = displayTag(s.tag);
       card.onclick = () => { activeSet = null; openViewer(s.id); };
       grid.appendChild(card);
     });
@@ -1284,7 +1304,9 @@
     $('editHeading').textContent = score ? '악보 수정' : '새 악보 추가';
     $('editDelBtn').style.display = score ? 'inline-flex' : 'none';
     $('titleInput').value = score ? (score.title || '') : '';
-    $('tagInput').value = score ? (score.tag || '기타') : (activeTag !== '전체' ? activeTag : '기타');
+    $('tagInput').value = score
+      ? (TAGS.slice(1).includes(score.tag) ? score.tag : '가요')
+      : (activeTag !== '전체' ? activeTag : '가요');
     $('memoInput').value = score ? (score.memo || '') : '';
     draftPages = score && score.pages ? score.pages.map(p => ({ ...p })) : [];
     renderDraftPages();
@@ -1542,7 +1564,7 @@
     $('vImg').src = s.pages[vPageIdx].dataUrl;
     $('vImg').alt = `${s.title} ${vPageIdx + 1}쪽`;
     $('vTitle').textContent = s.title || '제목 없음';
-    $('vSub').textContent = `${s.tag || '기타'} · ${vPageIdx + 1}/${s.pages.length}쪽${s.memo ? ' · ' + s.memo : ''}`;
+    $('vSub').textContent = `${displayTag(s.tag)} · ${vPageIdx + 1}/${s.pages.length}쪽${s.memo ? ' · ' + s.memo : ''}`;
     $('vPill').textContent = `${vPageIdx + 1} / ${s.pages.length}`;
     const hasPrevSong = activeSet && activeSet.idx > 0;
     const hasNextSong = activeSet && activeSet.idx < activeSet.scoreIds.length - 1;
@@ -1582,7 +1604,24 @@
     requestWake();
   }
 
+  function toggleFullscreenViewer(force = null) {
+    const v = $('viewer');
+    const next = force === null ? !v.classList.contains('fs') : Boolean(force);
+    v.classList.toggle('fs', next);
+    if (next) {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast('전체화면 켜짐 · 오른쪽 위 버튼으로 해제');
+    } else {
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  }
+
   function closeViewer() {
+    toggleFullscreenViewer(false);
     $('viewer').classList.remove('open');
     $('vMetro').classList.remove('show');
     $('vMetroBtn').classList.remove('on');
@@ -1759,6 +1798,82 @@
 
   $('quickCamBtn').onclick = () => { openEditModal(null); $('camInput').value = ''; $('camInput').click(); };
   $('quickAlbumBtn').onclick = () => { openEditModal(null); $('albumInput').value = ''; $('albumInput').click(); };
+  $('quickPdfBtn').onclick = () => { $('pdfImportInput').value = ''; $('pdfImportInput').click(); };
+  $('settingsPdfBtn').onclick = () => { $('settingsOverlay').classList.remove('open'); $('pdfImportInput').value = ''; $('pdfImportInput').click(); };
+
+  // Bulk PDF importer (runs 100% locally in browser using lazy-loaded PDF.js)
+  let pdfJsPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsPromise) return pdfJsPromise;
+    pdfJsPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } else reject(new Error('pdfjs unavailable'));
+      };
+      sc.onerror = () => reject(new Error('PDF 도구를 불러오지 못했어요 (인터넷 연결을 확인해 주세요)'));
+      document.head.appendChild(sc);
+    });
+    return pdfJsPromise;
+  }
+
+  $('pdfImportInput').onchange = async (e) => {
+    const files = Array.from(e.target.files || []).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    if (!files.length) return;
+    showToast(`PDF ${files.length}개 준비 중...`);
+    let pdfjs;
+    try { pdfjs = await loadPdfJs(); }
+    catch (err) { showToast(err.message || 'PDF 도구 로드 실패'); return; }
+
+    let added = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const title = f.name.replace(/\.pdf$/i, '').trim() || `악보 ${i + 1}`;
+      showToast(`PDF 변환 중 (${i + 1}/${files.length}): ${title}`);
+      try {
+        const buf = await f.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        const pages = [];
+        for (let pNum = 1; pNum <= doc.numPages; pNum++) {
+          const page = await doc.getPage(pNum);
+          const vp1 = page.getViewport({ scale: 1 });
+          const scale = Math.min(2.2, 1600 / Math.max(vp1.width, vp1.height));
+          const vp = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          pages.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.82), w: canvas.width, h: canvas.height });
+        }
+        if (pages.length) {
+          const now = Date.now() + i;
+          const rec = {
+            id: 'sc_' + now + '_' + Math.random().toString(36).slice(2, 7),
+            title,
+            tag: activeTag !== '전체' ? activeTag : '가요',
+            memo: '',
+            pages,
+            createdAt: now,
+            updatedAt: now
+          };
+          await storePut(STORE, rec);
+          added++;
+        }
+      } catch {
+        showToast(`"${title}" 변환 실패`);
+      }
+    }
+    allScores = await storeGetAll(STORE);
+    renderList();
+    if (added > 0) showToast(`PDF ${added}곡 가져오기 완료!`);
+  };
   $('sheetCamBtn').onclick = () => { $('camInput').value = ''; $('camInput').click(); };
   $('sheetAlbumBtn').onclick = () => { $('albumInput').value = ''; $('albumInput').click(); };
   $('camInput').onchange = (e) => handleFiles(e.target.files);
@@ -1819,6 +1934,8 @@
 
   // Viewer events
   $('vClose').onclick = closeViewer;
+  $('vFullBtn').onclick = () => toggleFullscreenViewer(true);
+  $('vFsExit').onclick = () => toggleFullscreenViewer(false);
   $('vPrevBtn').onclick = () => goVPage(-1);
   $('vNextBtn').onclick = () => goVPage(1);
   $('vWakeBtn').onclick = () => {
@@ -1951,8 +2068,8 @@
       if (swRefreshing) return;
       swRefreshing = true;
       try {
-        if (!sessionStorage.getItem('smv_reloaded_v4')) {
-          sessionStorage.setItem('smv_reloaded_v4', '1');
+        if (!sessionStorage.getItem('smv_reloaded_v5')) {
+          sessionStorage.setItem('smv_reloaded_v5', '1');
           location.reload();
         }
       } catch {
