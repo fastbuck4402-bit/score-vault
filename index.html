@@ -236,7 +236,7 @@
   /* Score Grid & List */
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media (min-width: 600px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (min-width: 820px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 820px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
   .score-card {
     background: var(--card); border-radius: var(--r-card); overflow: hidden;
     display: flex; flex-direction: column; text-align: left;
@@ -612,8 +612,8 @@
         <button class="clr" id="clearSearch" aria-label="검색어 지우기">✕</button>
       </div>
       <select class="sort-sel" id="sortSelect" aria-label="정렬">
+        <option value="title" selected>가나다·ABC순</option>
         <option value="newest">최신순</option>
-        <option value="title">제목순</option>
         <option value="pages">쪽수순</option>
       </select>
       <button class="view-toggle" id="viewToggleBtn" title="보기 전환">≡</button>
@@ -1258,6 +1258,22 @@
     });
   }
 
+  function titleGroup(str) {
+    const ch = (str || '').trim().charAt(0);
+    if (!ch) return 3;
+    if (/^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch)) return 0;
+    if (/^[A-Za-z]/.test(ch)) return 1;
+    return 2;
+  }
+
+  function compareTitle(a, b) {
+    const ta = (a.title || '').trim();
+    const tb = (b.title || '').trim();
+    const ga = titleGroup(ta), gb = titleGroup(tb);
+    if (ga !== gb) return ga - gb;
+    return ta.localeCompare(tb, ga === 0 ? 'ko' : 'en', { numeric: true, sensitivity: 'base' });
+  }
+
   function filteredScores() {
     const q = $('searchInput').value.trim().toLowerCase();
     const sort = $('sortSelect').value;
@@ -1266,7 +1282,7 @@
       if (q && !`${s.title || ''} ${s.memo || ''} ${displayTag(s.tag)}`.toLowerCase().includes(q)) return false;
       return true;
     });
-    if (sort === 'title') items.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'));
+    if (sort === 'title') items.sort(compareTitle);
     else if (sort === 'pages') items.sort((a, b) => (b.pages?.length || 0) - (a.pages?.length || 0));
     else items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     return items;
@@ -1584,7 +1600,7 @@
     }
     const poolWrap = $('setPoolList');
     poolWrap.innerHTML = '';
-    allScores.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(s => {
+    allScores.slice().sort(compareTitle).forEach(s => {
       if (setDraftIds.includes(s.id)) return;
       const row = document.createElement('button');
       row.className = 'pick-row';
@@ -2231,8 +2247,8 @@
       if (swRefreshing) return;
       swRefreshing = true;
       try {
-        if (!sessionStorage.getItem('smv_reloaded_v1_0_f2')) {
-          sessionStorage.setItem('smv_reloaded_v1_0_f2', '1');
+        if (!sessionStorage.getItem('smv_reloaded_v1_0_f4')) {
+          sessionStorage.setItem('smv_reloaded_v1_0_f4', '1');
           location.reload();
         }
       } catch {

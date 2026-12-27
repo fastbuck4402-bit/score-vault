@@ -1,4 +1,4 @@
-const CACHE = 'score-vault-v1.0-f3';
+const CACHE = 'score-vault-v1.0-f4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=2', './icon-512.png?v=2', './apple-touch-icon.png?v=2'];
 
 self.addEventListener('install', (e) => {
