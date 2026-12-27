@@ -137,9 +137,12 @@
 
   /* Modal Sheet */
   .overlay {
-    position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .48);
+    position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .48);
     display: none; align-items: flex-end; justify-content: center;
   }
+  #delOverlay { z-index: 95; }
+  #editOverlay { z-index: 75; }
+  #settingsOverlay { z-index: 75; }
   .overlay.open { display: flex; }
   @media (min-width: 640px) { .overlay { align-items: center; padding: 20px; } }
   .sheet {
@@ -218,8 +221,13 @@
     flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px;
     display: flex; flex-direction: column; align-items: center; gap: 14px;
   }
-  .v-page { width: 100%; max-width: 820px; background: #fff; border-radius: 8px; overflow: hidden; }
+  .v-page { width: 100%; max-width: 820px; background: #fff; border-radius: 8px; overflow: hidden; position: relative; }
   .v-page img { width: 100%; display: block; }
+  .v-page-tag {
+    position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 11px; border-radius: 999px;
+    background: rgba(17, 18, 20, .74); color: #fff; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px; backdrop-filter: blur(6px);
+  }
   .v-foot {
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: rgba(12, 13, 16, .94); display: flex; gap: 8px;
@@ -227,6 +235,53 @@
   .v-foot button { flex: 1; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .14); color: #fff; }
   .v-foot .pdf { background: #fff; color: #111; }
   .v-foot .del { color: #FF8A80; flex: 0 0 auto; padding: 0 14px; }
+
+  /* Annotation Editor */
+  .annot {
+    position: fixed; inset: 0; z-index: 85; background: #0C0D10; color: #fff;
+    display: none; flex-direction: column;
+  }
+  .annot.open { display: flex; }
+  .a-head {
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(12, 13, 16, .96);
+  }
+  .a-title { font-size: 15px; font-weight: 700; }
+  .a-stage {
+    flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;
+    display: flex; align-items: flex-start; justify-content: center; padding: 10px;
+    touch-action: none;
+  }
+  .a-canvas-wrap { position: relative; display: inline-block; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  .a-canvas-wrap canvas { display: block; max-width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+  .a-text-bar {
+    display: none; padding: 8px 12px; gap: 8px; background: #1E2026; align-items: center;
+  }
+  .a-text-bar.show { display: flex; }
+  .a-text-bar input {
+    flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 10px; padding: 0 12px;
+    background: rgba(255,255,255,.12); color: #fff; font-size: 15px; outline: none;
+  }
+  .a-text-bar button {
+    height: 40px; padding: 0 14px; border-radius: 10px; background: #fff; color: #111; font-size: 14px; font-weight: 700;
+  }
+  .a-tools {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(12, 13, 16, .96); display: flex; flex-direction: column; gap: 8px;
+  }
+  .a-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .a-row::-webkit-scrollbar { display: none; }
+  .tool-btn {
+    flex: 0 0 auto; height: 38px; padding: 0 12px; border-radius: 10px;
+    background: rgba(255,255,255,.12); color: #fff; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tool-btn.on { background: #fff; color: #111; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,.45); }
+  .a-actions { display: flex; gap: 8px; }
+  .a-actions button { flex: 1; height: 42px; border-radius: 12px; font-size: 14px; font-weight: 700; background: rgba(255,255,255,.14); color: #fff; }
+  .a-actions .save { background: #fff; color: #111; }
 
   /* Notice banner */
   .warn-banner {
@@ -339,6 +394,7 @@
       </div>
     </div>
     <div class="sheet-foot">
+      <button class="btn-flat danger" id="editDelBtn" style="display:none">삭제</button>
       <button class="btn-flat sub-btn" id="savePdfNowBtn">저장+PDF</button>
       <button class="btn-flat primary" id="saveScoreBtn">저장하기</button>
     </div>
@@ -358,7 +414,40 @@
   <div class="v-scroll" id="vScroll"></div>
   <div class="v-foot">
     <button class="del" id="vDelBtn">삭제</button>
-    <button class="pdf" id="vPdfBtn">📄 PDF 저장·공유</button>
+    <button id="vAnnotBtn">✏️ 필기·메모</button>
+    <button class="pdf" id="vPdfBtn">📄 PDF</button>
+  </div>
+</div>
+
+<!-- Annotation Editor -->
+<div class="annot" id="annotOverlay" role="dialog" aria-modal="true">
+  <div class="a-head">
+    <button class="v-btn" id="aCloseBtn">취소</button>
+    <div class="a-title" id="aTitle">1쪽 필기·메모</div>
+    <button class="v-btn" id="aUndoBtn">↶ 되돌리기</button>
+  </div>
+  <div class="a-stage" id="aStage">
+    <div class="a-canvas-wrap">
+      <canvas id="aCanvas"></canvas>
+    </div>
+  </div>
+  <div class="a-text-bar" id="aTextBar">
+    <input type="text" id="aTextInput" placeholder="예: Capo 2, 여기서 반복, Am7">
+    <button id="aTextAddBtn">넣기</button>
+  </div>
+  <div class="a-tools">
+    <div class="a-row" id="aToolRow">
+      <button class="tool-btn on" data-tool="pen-black"><span class="dot" style="background:#111"></span>검정</button>
+      <button class="tool-btn" data-tool="pen-red"><span class="dot" style="background:#DC2626"></span>빨강</button>
+      <button class="tool-btn" data-tool="pen-blue"><span class="dot" style="background:#2563EB"></span>파랑</button>
+      <button class="tool-btn" data-tool="hl-yellow"><span class="dot" style="background:#FACC15"></span>형광펜</button>
+      <button class="tool-btn" data-tool="text">T 메모</button>
+      <button class="tool-btn" id="aClearBtn">초기화</button>
+    </div>
+    <div class="a-actions">
+      <button id="aSavePdfBtn">저장+PDF</button>
+      <button class="save" id="aSaveBtn">필기 저장</button>
+    </div>
   </div>
 </div>
 
@@ -949,6 +1038,7 @@
   function openEditModal(score = null) {
     editingId = score ? score.id : null;
     $('editHeading').textContent = score ? '악보 수정' : '새 악보 추가';
+    $('editDelBtn').style.display = score ? 'inline-flex' : 'none';
     $('titleInput').value = score ? (score.title || '') : '';
     $('tagInput').value = score ? (score.tag || '기타') : (activeTag !== '전체' ? activeTag : '기타');
     $('memoInput').value = score ? (score.memo || '') : '';
@@ -1057,11 +1147,139 @@
       const img = document.createElement('img');
       img.src = p.dataUrl;
       img.alt = `${s.title} ${idx + 1}쪽`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'v-page-tag';
+      btn.textContent = `✏️ ${idx + 1}쪽 필기`;
+      btn.onclick = () => openAnnotator(id, idx);
       box.appendChild(img);
+      box.appendChild(btn);
       sc.appendChild(box);
     });
     sc.scrollTop = 0;
     $('viewer').classList.add('open');
+  }
+
+  // ===== Annotation Editor (Pen / Highlighter / Text Memo) =====
+  let annotScoreId = null;
+  let annotPageIdx = 0;
+  let annotBaseImg = null;
+  let annotOps = []; // [{type:'stroke', color, width, alpha, pts:[{x,y}]} | {type:'text', color, text, x, y, size}]
+  let annotTool = 'pen-black';
+  let annotDrawing = false;
+  let annotCurrent = null;
+  let annotTextPos = { x: 0.12, y: 0.12 }; // normalized 0..1
+  let pendingDeleteId = null;
+
+  function aCanvasPoint(ev) {
+    const c = $('aCanvas');
+    const rect = c.getBoundingClientRect();
+    const cx = ev.clientX;
+    const cy = ev.clientY;
+    return {
+      x: Math.max(0, Math.min(c.width, ((cx - rect.left) / rect.width) * c.width)),
+      y: Math.max(0, Math.min(c.height, ((cy - rect.top) / rect.height) * c.height))
+    };
+  }
+
+  function redrawAnnot() {
+    if (!annotBaseImg) return;
+    const c = $('aCanvas');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(annotBaseImg, 0, 0, c.width, c.height);
+
+    for (const op of annotOps) {
+      if (op.type === 'stroke' && op.pts.length) {
+        ctx.save();
+        ctx.globalAlpha = op.alpha;
+        ctx.strokeStyle = op.color;
+        ctx.lineWidth = op.width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(op.pts[0].x, op.pts[0].y);
+        for (let i = 1; i < op.pts.length; i++) ctx.lineTo(op.pts[i].x, op.pts[i].y);
+        if (op.pts.length === 1) ctx.lineTo(op.pts[0].x + 0.1, op.pts[0].y + 0.1);
+        ctx.stroke();
+        ctx.restore();
+      } else if (op.type === 'text') {
+        ctx.save();
+        ctx.font = `bold ${op.size}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif`;
+        const pad = Math.round(op.size * 0.25);
+        const tw = ctx.measureText(op.text).width;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.fillRect(op.x - pad, op.y - op.size + pad * 0.3, tw + pad * 2, op.size + pad * 0.8);
+        ctx.fillStyle = op.color;
+        ctx.fillText(op.text, op.x, op.y);
+        ctx.restore();
+      }
+    }
+  }
+
+  function openAnnotator(scoreId, pageIdx) {
+    const s = allScores.find(x => x.id === scoreId);
+    if (!s || !s.pages[pageIdx]) return;
+    annotScoreId = scoreId;
+    annotPageIdx = pageIdx;
+    annotOps = [];
+    $('aTitle').textContent = `${s.title} · ${pageIdx + 1}쪽 필기·메모`;
+    $('aTextBar').classList.remove('show');
+    $('aTextInput').value = '';
+
+    const img = new Image();
+    img.onload = () => {
+      annotBaseImg = img;
+      const c = $('aCanvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      redrawAnnot();
+      $('annotOverlay').classList.add('open');
+    };
+    img.src = s.pages[pageIdx].dataUrl;
+  }
+
+  function closeAnnotator() {
+    $('annotOverlay').classList.remove('open');
+    $('aTextBar').classList.remove('show');
+    annotDrawing = false;
+    annotCurrent = null;
+  }
+
+  function toolStyle(tool, canvasW) {
+    const unit = Math.max(1, canvasW / 900);
+    if (tool === 'pen-red') return { color: '#DC2626', width: 4 * unit, alpha: 1 };
+    if (tool === 'pen-blue') return { color: '#2563EB', width: 4 * unit, alpha: 1 };
+    if (tool === 'hl-yellow') return { color: '#FACC15', width: 22 * unit, alpha: 0.36 };
+    return { color: '#111214', width: 4 * unit, alpha: 1 };
+  }
+
+  async function saveAnnotation(andPdf) {
+    const s = allScores.find(x => x.id === annotScoreId);
+    if (!s || !s.pages[annotPageIdx]) return;
+    if (!annotOps.length) {
+      showToast('추가된 필기나 메모가 없어요');
+      return;
+    }
+    const c = $('aCanvas');
+    const dataUrl = c.toDataURL('image/jpeg', 0.85);
+    const updatedPages = s.pages.map((p, idx) => idx === annotPageIdx ? { dataUrl, w: c.width, h: c.height } : p);
+    const rec = { ...s, pages: updatedPages, updatedAt: Date.now() };
+    try {
+      await dbPut(rec);
+      allScores = await dbGetAll();
+    } catch (e) {
+      showToast('저장 중 오류: ' + (e && e.message ? e.message : '알 수 없음'));
+      return;
+    }
+    closeAnnotator();
+    renderList();
+    openViewer(rec.id);
+    if (andPdf) {
+      await shareOrDownloadPdf(rec);
+    } else {
+      showToast('필기 저장 완료!');
+    }
   }
 
   function closeViewer() {
@@ -1138,19 +1356,121 @@
   $('vDelBtn').onclick = () => {
     const s = allScores.find(x => x.id === viewingId);
     if (!s) return;
+    pendingDeleteId = s.id;
     $('delTitle').textContent = `"${s.title}" (${s.pages.length}쪽)`;
     $('delOverlay').classList.add('open');
   };
-  $('delCancelBtn').onclick = () => $('delOverlay').classList.remove('open');
-  $('delConfirmBtn').onclick = async () => {
+  $('editDelBtn').onclick = () => {
+    const s = allScores.find(x => x.id === editingId);
+    if (!s) return;
+    pendingDeleteId = s.id;
+    $('delTitle').textContent = `"${s.title}" (${s.pages.length}쪽)`;
+    $('delOverlay').classList.add('open');
+  };
+  $('vAnnotBtn').onclick = () => {
     if (!viewingId) return;
-    await dbDelete(viewingId);
-    allScores = await dbGetAll();
+    const sc = $('vScroll');
+    const pages = sc.querySelectorAll('.v-page');
+    let activeIdx = 0;
+    const mid = sc.scrollTop + sc.clientHeight * 0.35;
+    pages.forEach((el, idx) => {
+      if (el.offsetTop <= mid) activeIdx = idx;
+    });
+    openAnnotator(viewingId, activeIdx);
+  };
+  $('delCancelBtn').onclick = () => {
+    pendingDeleteId = null;
     $('delOverlay').classList.remove('open');
+  };
+  $('delConfirmBtn').onclick = async () => {
+    const targetId = pendingDeleteId || viewingId;
+    if (!targetId) return;
+    try {
+      await dbDelete(targetId);
+      allScores = await dbGetAll();
+    } catch (e) {
+      showToast('삭제 중 오류가 발생했어요');
+      return;
+    }
+    pendingDeleteId = null;
+    $('delOverlay').classList.remove('open');
+    closeEditModal();
     closeViewer();
     renderList();
     showToast('삭제했어요');
   };
+
+  // Annotator wiring
+  $('aCloseBtn').onclick = closeAnnotator;
+  $('aUndoBtn').onclick = () => {
+    if (!annotOps.length) return;
+    annotOps.pop();
+    redrawAnnot();
+  };
+  $('aClearBtn').onclick = () => {
+    annotOps = [];
+    redrawAnnot();
+    showToast('필기를 비웠어요');
+  };
+  $('aSaveBtn').onclick = () => saveAnnotation(false);
+  $('aSavePdfBtn').onclick = () => saveAnnotation(true);
+  $('aToolRow').querySelectorAll('[data-tool]').forEach(btn => {
+    btn.onclick = () => {
+      annotTool = btn.dataset.tool;
+      $('aToolRow').querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b === btn));
+      $('aTextBar').classList.toggle('show', annotTool === 'text');
+      if (annotTool === 'text') $('aTextInput').focus();
+    };
+  });
+  $('aTextAddBtn').onclick = () => {
+    const txt = $('aTextInput').value.trim();
+    if (!txt) return;
+    const c = $('aCanvas');
+    const size = Math.max(24, Math.round(c.width / 26));
+    annotOps.push({
+      type: 'text',
+      text: txt,
+      color: '#DC2626',
+      x: Math.round(annotTextPos.x * c.width),
+      y: Math.round(annotTextPos.y * c.height),
+      size
+    });
+    $('aTextInput').value = '';
+    redrawAnnot();
+    showToast('메모 추가됨 · 다른 곳 터치 후 또 입력 가능');
+  };
+  const aCanvas = $('aCanvas');
+  aCanvas.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    const pt = aCanvasPoint(ev);
+    if (annotTool === 'text') {
+      annotTextPos = { x: pt.x / aCanvas.width, y: pt.y / aCanvas.height };
+      $('aTextBar').classList.add('show');
+      $('aTextInput').focus();
+      showToast('여기 위치에 메모가 들어가요');
+      return;
+    }
+    aCanvas.setPointerCapture(ev.pointerId);
+    const st = toolStyle(annotTool, aCanvas.width);
+    annotCurrent = { type: 'stroke', color: st.color, width: st.width, alpha: st.alpha, pts: [pt] };
+    annotOps.push(annotCurrent);
+    annotDrawing = true;
+    redrawAnnot();
+  });
+  aCanvas.addEventListener('pointermove', (ev) => {
+    if (!annotDrawing || !annotCurrent) return;
+    ev.preventDefault();
+    annotCurrent.pts.push(aCanvasPoint(ev));
+    redrawAnnot();
+  });
+  aCanvas.addEventListener('pointerup', () => {
+    annotDrawing = false;
+    annotCurrent = null;
+  });
+  aCanvas.addEventListener('pointercancel', () => {
+    annotDrawing = false;
+    annotCurrent = null;
+  });
 
   $('settingsBtn').onclick = () => {
     updateStorageInfo();
