@@ -1780,11 +1780,21 @@
 
   (function bindViewerGestures() {
     const st = $('vStage');
-    let mode = 'none', sx = 0, sy = 0, stx = 0, sty = 0, sDist = 0, sScale = 1, lastTap = 0;
+    const vw = $('viewer');
+    const iw = $('vImgWrap');
+    let mode = 'none', sx = 0, sy = 0, stx = 0, sty = 0, sDist = 0, sScale = 1, lastTap = 0, pullY = 0;
     const dist = (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+    const resetPull = (animate = false) => {
+      pullY = 0;
+      iw.style.transition = animate ? 'transform .22s ease' : '';
+      iw.style.transform = '';
+      vw.style.transition = animate ? 'background-color .22s ease' : '';
+      vw.style.backgroundColor = '';
+      if (animate) setTimeout(() => { iw.style.transition = ''; vw.style.transition = ''; }, 240);
+    };
     st.addEventListener('touchstart', (e) => {
       if (e.target.closest('button')) return;
-      if (e.touches.length === 2) { mode = 'pinch'; sDist = dist(e.touches[0], e.touches[1]); sScale = vScale; }
+      if (e.touches.length === 2) { resetPull(false); mode = 'pinch'; sDist = dist(e.touches[0], e.touches[1]); sScale = vScale; }
       else if (e.touches.length === 1) {
         const now = Date.now(), t = e.touches[0];
         if (now - lastTap < 280) {
@@ -1792,7 +1802,7 @@
           if (vScale > 1.05) resetVZoom(true); else { vScale = 2.2; vTx = 0; vTy = 0; applyVTransform(true); }
           mode = 'none'; return;
         }
-        lastTap = now; sx = t.clientX; sy = t.clientY; stx = vTx; sty = vTy;
+        lastTap = now; sx = t.clientX; sy = t.clientY; stx = vTx; sty = vTy; pullY = 0;
         mode = vScale > 1.05 ? 'pan' : 'swipe';
       }
     }, { passive: true });
@@ -1808,16 +1818,37 @@
         clampVPan(); applyVTransform(false);
       } else if (mode === 'swipe' && e.touches.length === 1) {
         const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-        if (Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); vTx = dx * 0.65; applyVTransform(false); }
+        if (dy > 12 && dy > Math.abs(dx) * 1.15) {
+          mode = 'dismiss';
+          vTx = 0; applyVTransform(false);
+          e.preventDefault();
+          pullY = dy;
+          iw.style.transition = 'none';
+          iw.style.transform = `translate3d(0,${pullY}px,0) scale(${Math.max(0.86, 1 - pullY / 1400)})`;
+          vw.style.transition = 'none';
+          vw.style.backgroundColor = `rgba(17,14,11,${Math.max(0.25, 1 - pullY / 340).toFixed(2)})`;
+        } else if (Math.abs(dx) > Math.abs(dy)) {
+          e.preventDefault(); vTx = dx * 0.65; applyVTransform(false);
+        }
+      } else if (mode === 'dismiss' && e.touches.length === 1) {
+        e.preventDefault();
+        pullY = Math.max(0, e.touches[0].clientY - sy);
+        iw.style.transform = `translate3d(0,${pullY}px,0) scale(${Math.max(0.86, 1 - pullY / 1400)})`;
+        vw.style.backgroundColor = `rgba(17,14,11,${Math.max(0.25, 1 - pullY / 340).toFixed(2)})`;
       }
     }, { passive: false });
-    st.addEventListener('touchend', (e) => {
-      if (e.touches.length > 0) return;
-      if (mode === 'swipe') {
+    const endGesture = (e) => {
+      if (e.touches && e.touches.length > 0) return;
+      if (mode === 'dismiss') {
+        if (pullY > 90) { resetPull(false); closeViewer(); }
+        else resetPull(true);
+      } else if (mode === 'swipe') {
         if (vTx < -52) goVPage(1); else if (vTx > 52) goVPage(-1); else { vTx = 0; applyVTransform(true); }
       } else if (mode === 'pinch' && vScale < 1.05) resetVZoom(true);
       mode = 'none';
-    });
+    };
+    st.addEventListener('touchend', endGesture);
+    st.addEventListener('touchcancel', () => { resetPull(true); mode = 'none'; });
   })();
 
   // ===== Annotation Editor =====
@@ -2200,8 +2231,8 @@
       if (swRefreshing) return;
       swRefreshing = true;
       try {
-        if (!sessionStorage.getItem('smv_reloaded_v1_0_f1')) {
-          sessionStorage.setItem('smv_reloaded_v1_0_f1', '1');
+        if (!sessionStorage.getItem('smv_reloaded_v1_0_f2')) {
+          sessionStorage.setItem('smv_reloaded_v1_0_f2', '1');
           location.reload();
         }
       } catch {
