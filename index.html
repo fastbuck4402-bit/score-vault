@@ -207,30 +207,49 @@
   .viewer.open { display: flex; }
   .v-head {
     padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
-    display: flex; align-items: center; gap: 8px; background: rgba(12, 13, 16, .92);
+    display: flex; align-items: center; gap: 8px; background: rgba(12, 13, 16, .95);
+    z-index: 2;
   }
   .v-head .v-title { flex: 1; min-width: 0; }
   .v-head .t { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .v-head .s { font-size: 12px; color: rgba(255, 255, 255, .68); }
+  .v-head .s { font-size: 12px; color: rgba(255, 255, 255, .68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .v-btn {
     min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px;
     background: rgba(255, 255, 255, .14); color: #fff; font-size: 13px; font-weight: 700;
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   }
-  .v-scroll {
-    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px;
-    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  .v-stage {
+    flex: 1; min-height: 0; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: #0C0D10; touch-action: none; user-select: none; -webkit-user-select: none;
   }
-  .v-page { width: 100%; max-width: 820px; background: #fff; border-radius: 8px; overflow: hidden; position: relative; }
-  .v-page img { width: 100%; display: block; }
-  .v-page-tag {
-    position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 11px; border-radius: 999px;
-    background: rgba(17, 18, 20, .74); color: #fff; font-size: 12px; font-weight: 700;
-    display: inline-flex; align-items: center; gap: 4px; backdrop-filter: blur(6px);
+  .v-img-wrap {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    padding: 6px; will-change: transform;
+  }
+  .v-img-wrap img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    background: #fff; border-radius: 6px; box-shadow: 0 6px 26px rgba(0, 0, 0, .45);
+    pointer-events: none; -webkit-user-drag: none;
+  }
+  .v-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 38px; height: 54px; border-radius: 12px;
+    background: rgba(17, 18, 20, .45); color: rgba(255, 255, 255, .92);
+    font-size: 26px; display: inline-flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px); z-index: 3;
+  }
+  .v-nav.prev { left: 8px; }
+  .v-nav.next { right: 8px; }
+  .v-nav:disabled { opacity: .22; pointer-events: none; }
+  .v-pill {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(17, 18, 20, .72); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 4px 11px; border-radius: 999px; backdrop-filter: blur(6px); pointer-events: none; z-index: 3;
   }
   .v-foot {
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(12, 13, 16, .94); display: flex; gap: 8px;
+    background: rgba(12, 13, 16, .96); display: flex; gap: 8px; z-index: 2;
   }
   .v-foot button { flex: 1; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .14); color: #fff; }
   .v-foot .pdf { background: #fff; color: #111; }
@@ -411,7 +430,14 @@
     </div>
     <button class="v-btn" id="vEdit">수정</button>
   </div>
-  <div class="v-scroll" id="vScroll"></div>
+  <div class="v-stage" id="vStage">
+    <button class="v-nav prev" id="vPrevBtn" aria-label="이전 쪽">‹</button>
+    <div class="v-img-wrap" id="vImgWrap">
+      <img id="vImg" src="" alt="">
+    </div>
+    <button class="v-nav next" id="vNextBtn" aria-label="다음 쪽">›</button>
+    <div class="v-pill" id="vPill">1 / 1</div>
+  </div>
   <div class="v-foot">
     <button class="del" id="vDelBtn">삭제</button>
     <button id="vAnnotBtn">✏️ 필기·메모</button>
@@ -1133,32 +1159,187 @@
     }
   }
 
-  function openViewer(id) {
+  // ===== Single-page Swipe + Pinch-Zoom Viewer =====
+  let vPageIdx = 0;
+  let vScale = 1;
+  let vTx = 0;
+  let vTy = 0;
+  let vAnimate = false;
+
+  function applyVTransform(animate = false) {
+    const wrap = $('vImgWrap');
+    wrap.style.transition = animate ? 'transform .18s ease-out' : 'none';
+    wrap.style.transform = `translate3d(${vTx}px, ${vTy}px, 0) scale(${vScale})`;
+  }
+
+  function resetVZoom(animate = false) {
+    vScale = 1;
+    vTx = 0;
+    vTy = 0;
+    applyVTransform(animate);
+  }
+
+  function clampVPan() {
+    const stage = $('vStage');
+    const maxX = Math.max(0, (stage.clientWidth * (vScale - 1)) / 2 + 40);
+    const maxY = Math.max(0, (stage.clientHeight * (vScale - 1)) / 2 + 40);
+    vTx = Math.max(-maxX, Math.min(maxX, vTx));
+    vTy = Math.max(-maxY, Math.min(maxY, vTy));
+  }
+
+  function renderViewerPage(slideDir = 0) {
+    const s = allScores.find(x => x.id === viewingId);
+    if (!s || !s.pages || !s.pages.length) return;
+    vPageIdx = Math.max(0, Math.min(s.pages.length - 1, vPageIdx));
+    const p = s.pages[vPageIdx];
+    const img = $('vImg');
+    img.src = p.dataUrl;
+    img.alt = `${s.title} ${vPageIdx + 1}쪽`;
+    $('vPill').textContent = `${vPageIdx + 1} / ${s.pages.length}`;
+    $('vPill').style.display = s.pages.length > 1 ? 'block' : 'none';
+    $('vPrevBtn').style.display = s.pages.length > 1 ? 'inline-flex' : 'none';
+    $('vNextBtn').style.display = s.pages.length > 1 ? 'inline-flex' : 'none';
+    $('vPrevBtn').disabled = vPageIdx === 0;
+    $('vNextBtn').disabled = vPageIdx === s.pages.length - 1;
+    $('vSub').textContent = `${s.tag || '기타'} · ${vPageIdx + 1}/${s.pages.length}쪽${s.memo ? ' · ' + s.memo : ''}`;
+
+    vScale = 1;
+    vTy = 0;
+    if (slideDir !== 0) {
+      vTx = slideDir > 0 ? 48 : -48;
+      applyVTransform(false);
+      requestAnimationFrame(() => {
+        vTx = 0;
+        applyVTransform(true);
+      });
+    } else {
+      vTx = 0;
+      applyVTransform(false);
+    }
+  }
+
+  function openViewer(id, keepPageIdx = null) {
     const s = allScores.find(x => x.id === id);
     if (!s) return;
+    const sameScore = viewingId === id;
     viewingId = id;
+    if (keepPageIdx !== null) {
+      vPageIdx = keepPageIdx;
+    } else if (!sameScore) {
+      vPageIdx = 0;
+    }
     $('vTitle').textContent = s.title || '제목 없음';
-    $('vSub').textContent = `${s.tag || '기타'} · ${s.pages.length}쪽 · ${fmtDate(s.updatedAt || s.createdAt)}${s.memo ? ' · ' + s.memo : ''}`;
-    const sc = $('vScroll');
-    sc.innerHTML = '';
-    s.pages.forEach((p, idx) => {
-      const box = document.createElement('div');
-      box.className = 'v-page';
-      const img = document.createElement('img');
-      img.src = p.dataUrl;
-      img.alt = `${s.title} ${idx + 1}쪽`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'v-page-tag';
-      btn.textContent = `✏️ ${idx + 1}쪽 필기`;
-      btn.onclick = () => openAnnotator(id, idx);
-      box.appendChild(img);
-      box.appendChild(btn);
-      sc.appendChild(box);
-    });
-    sc.scrollTop = 0;
+    renderViewerPage(0);
     $('viewer').classList.add('open');
   }
+
+  function goVPage(delta) {
+    const s = allScores.find(x => x.id === viewingId);
+    if (!s || !s.pages) return;
+    const next = vPageIdx + delta;
+    if (next < 0 || next >= s.pages.length) {
+      vTx = 0;
+      applyVTransform(true);
+      return;
+    }
+    vPageIdx = next;
+    renderViewerPage(delta);
+  }
+
+  // Touch gestures: 2-finger pinch zoom, 1-finger swipe (at 1x) or pan (>1x), double-tap zoom
+  (function bindViewerGestures() {
+    const stage = $('vStage');
+    let mode = 'none'; // 'none' | 'pan' | 'pinch' | 'swipe'
+    let startX = 0, startY = 0;
+    let startTx = 0, startTy = 0;
+    let startDist = 0, startScale = 1;
+    let lastTap = 0;
+
+    function dist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button')) return;
+      if (e.touches.length === 2) {
+        mode = 'pinch';
+        startDist = dist(e.touches[0], e.touches[1]);
+        startScale = vScale;
+        startTx = vTx;
+        startTy = vTy;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        const t = e.touches[0];
+        if (now - lastTap < 280) {
+          lastTap = 0;
+          if (vScale > 1.05) {
+            resetVZoom(true);
+          } else {
+            vScale = 2.2;
+            vTx = 0;
+            vTy = 0;
+            applyVTransform(true);
+          }
+          mode = 'none';
+          return;
+        }
+        lastTap = now;
+        startX = t.clientX;
+        startY = t.clientY;
+        startTx = vTx;
+        startTy = vTy;
+        mode = vScale > 1.05 ? 'pan' : 'swipe';
+      }
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', (e) => {
+      if (mode === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        const d = dist(e.touches[0], e.touches[1]);
+        vScale = Math.max(1, Math.min(4, startScale * (d / Math.max(1, startDist))));
+        if (vScale <= 1.02) { vTx = 0; vTy = 0; }
+        else { clampVPan(); }
+        applyVTransform(false);
+      } else if (mode === 'pan' && e.touches.length === 1) {
+        e.preventDefault();
+        const t = e.touches[0];
+        vTx = startTx + (t.clientX - startX);
+        vTy = startTy + (t.clientY - startY);
+        clampVPan();
+        applyVTransform(false);
+      } else if (mode === 'swipe' && e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          e.preventDefault();
+          vTx = dx * 0.65;
+          applyVTransform(false);
+        }
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchend', (e) => {
+      if (e.touches.length > 0) {
+        if (e.touches.length === 1 && mode === 'pinch') {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startTx = vTx;
+          startTy = vTy;
+          mode = vScale > 1.05 ? 'pan' : 'none';
+        }
+        return;
+      }
+      if (mode === 'swipe') {
+        if (vTx < -52) goVPage(1);
+        else if (vTx > 52) goVPage(-1);
+        else { vTx = 0; applyVTransform(true); }
+      } else if (mode === 'pinch' && vScale < 1.05) {
+        resetVZoom(true);
+      }
+      mode = 'none';
+    });
+  })();
 
   // ===== Annotation Editor (Pen / Highlighter / Text Memo) =====
   let annotScoreId = null;
@@ -1274,7 +1455,7 @@
     }
     closeAnnotator();
     renderList();
-    openViewer(rec.id);
+    openViewer(rec.id, annotPageIdx);
     if (andPdf) {
       await shareOrDownloadPdf(rec);
     } else {
@@ -1367,16 +1548,11 @@
     $('delTitle').textContent = `"${s.title}" (${s.pages.length}쪽)`;
     $('delOverlay').classList.add('open');
   };
+  $('vPrevBtn').onclick = () => goVPage(-1);
+  $('vNextBtn').onclick = () => goVPage(1);
   $('vAnnotBtn').onclick = () => {
     if (!viewingId) return;
-    const sc = $('vScroll');
-    const pages = sc.querySelectorAll('.v-page');
-    let activeIdx = 0;
-    const mid = sc.scrollTop + sc.clientHeight * 0.35;
-    pages.forEach((el, idx) => {
-      if (el.offsetTop <= mid) activeIdx = idx;
-    });
-    openAnnotator(viewingId, activeIdx);
+    openAnnotator(viewingId, vPageIdx);
   };
   $('delCancelBtn').onclick = () => {
     pendingDeleteId = null;

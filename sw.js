@@ -1,4 +1,4 @@
-const CACHE = 'score-vault-v2';
+const CACHE = 'score-vault-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -12,7 +12,6 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Network-first for HTML so updates appear immediately; cache fallback offline
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const req = e.request;
